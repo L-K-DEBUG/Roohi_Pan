@@ -4,30 +4,44 @@ Laravel point-of-sale and stock-management application based on the original Roo
 
 ## Requirements
 
-- PHP 8.2 or newer with the MySQL, PDO, and SQLite extensions
+- PHP 8.2 or newer with PDO SQLite enabled
 - Composer
 - Node.js and npm
-- MySQL/MariaDB (XAMPP is supported)
 
 ## Local setup
 
-1. Create a MySQL database named `roohi_pan_db`.
-2. Copy `.env.example` to `.env` if needed and set `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` for your local database.
-3. From this directory, run:
+No MySQL server or XAMPP is needed. The app uses a local SQLite database at
+`database/database.sqlite`.
+
+On Windows, install PHP and Node.js with winget, then install Composer from
+[getcomposer.org](https://getcomposer.org/download/):
+
+```powershell
+winget install --id PHP.PHP.8.4 --source winget
+winget install --id OpenJS.NodeJS.LTS --source winget
+```
+
+Make sure PHP's `pdo_sqlite` extension is enabled, then open a new terminal so
+the updated PATH is loaded. If `php --ini` reports that no configuration file
+is loaded, copy `php.ini-development` to `php.ini` next to `php.exe`. In that
+file, point `extension_dir` to PHP's `ext` folder and enable
+`pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `fileinfo`, `curl`, `zip`, and
+`intl`. Verify the extensions with `php -m`. From this directory, run:
 
    ```powershell
-   composer install
-   php artisan key:generate
-   php artisan migrate
-   php artisan db:seed
-   npm install
-   npm run build
+   composer run setup
    php artisan serve
    ```
 
-4. Open the URL printed by `php artisan serve` and register the first account. The first account is the owner; later registrations are employees. Owners can manage inventory and staff.
+`composer run setup` installs the PHP and JavaScript dependencies, creates the
+SQLite file if it does not exist, generates the app key, runs migrations and
+seeders, and builds the frontend assets. Open the URL printed by
+`php artisan serve` and register the first account. The first account is the
+owner; later registrations are employees. Owners can manage inventory and
+staff.
 
-Migrations update the existing database schema; do not use `migrate:fresh` if you need to keep existing data.
+Migrations update the existing database schema; do not use `migrate:fresh` if
+you need to keep existing data.
 
 ## Features
 

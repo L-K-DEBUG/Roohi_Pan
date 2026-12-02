@@ -8,7 +8,23 @@
     <button class="button button-primary no-print" type="button" onclick="window.print()">Print Inventory</button>
 </header>
 
-<p class="page-intro">Only ingredients and individually counted drinks are tracked here. Set each opening quantity; sales automatically deduct the recipe amount.</p>
+<p class="page-intro">Track ingredients, drinks, and other stock. Sales automatically deduct inventory used by configured menu recipes.</p>
+
+<section class="panel no-print">
+    <h2>Add Inventory Item</h2>
+    <form method="POST" action="{{ route('inventory.store') }}" class="inline-form">
+        @csrf
+        <label>
+            Item name
+            <input type="text" name="item_name" value="{{ old('item_name') }}" maxlength="255" required>
+        </label>
+        <label>
+            Starting quantity
+            <input type="number" name="quantity" min="0" max="99999999.99" step="0.01" value="{{ old('quantity', '0') }}" required>
+        </label>
+        <button class="button button-primary" type="submit">Add Item</button>
+    </form>
+</section>
 
 @foreach ($groups as $group => $items)
     @if (count($items))

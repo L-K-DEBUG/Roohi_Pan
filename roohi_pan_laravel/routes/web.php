@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
     Route::patch('/inventory/{inventory}', [InventoryController::class, 'adjust'])->name('inventory.adjust');
 
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');

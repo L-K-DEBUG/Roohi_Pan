@@ -34,14 +34,35 @@ class InventoryController extends Controller
         $groups['Bottled Soft Drinks'] = $this->inventoryItems(
             $drinks->get('SOFT DRINKS (BOTTLE)', collect())->pluck('name')->all(),
         );
+        $groups['Other Inventory'] = Inventory::query()
+            ->whereNotIn('item_name', $this->trackedNames())
+            ->orderBy('item_name')
+            ->get()
+            ->all();
 
         return view('inventory.index', compact('groups'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->ensureOwner();
+
+        $data = $request->validate([
+            'item_name' => ['required', 'string', 'max:255', Rule::unique('inventory', 'item_name')],
+            'quantity' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+        ]);
+
+        $inventory = Inventory::create($data);
+
+        return redirect()
+            ->to(route('inventory.index').'#inventory-item-'.$inventory->id)
+            ->with('status', 'Inventory item added.');
     }
 
     public function adjust(Request $request, Inventory $inventory): RedirectResponse
     {
         $this->ensureOwner();
-        abort_unless(in_array($inventory->item_name, $this->trackedNames(), true), 404);
+        $isTracked = in_array($inventory->item_name, $this->trackedNames(), true);
 
         $data = $request->validate([
             'action' => ['required', Rule::in(['add', 'subtract'])],
@@ -49,7 +70,9 @@ class InventoryController extends Controller
                 'required',
                 'numeric',
                 'gt:0',
-                ...($inventory->item_name === 'Chicken Breast' ? ['multiple_of:0.5'] : ['integer']),
+                ...($inventory->item_name === 'Chicken Breast'
+                    ? ['multiple_of:0.5']
+                    : ($isTracked ? ['integer'] : ['decimal:0,2'])),
             ],
         ]);
 

@@ -35,7 +35,11 @@ test('employees can place, print, and cancel an order', function () {
     $this->assertSame('60.00', $order->total_amount);
     $this->assertSame(3, $item->fresh()->stock);
     $this->assertSame('8.00', $inventory->fresh()->quantity);
-    $this->get(route('orders.receipt', $order))->assertOk()->assertSee('UNPAID - CREDIT');
+    $this->get(route('orders.receipt', $order))
+        ->assertOk()
+        ->assertSee('UNPAID - CREDIT')
+        ->assertSee('Order Complete')
+        ->assertDontSee('Back to POS');
 
     $this->post(route('orders.cancel', $order))->assertRedirect(route('pos.index'));
     $this->assertSame('cancelled', $order->fresh()->status);
@@ -224,9 +228,44 @@ test('only owners can use staff and inventory management', function () {
         ->get(route('inventory.index'))
         ->assertForbidden();
 
+    $this->post(route('inventory.store'), [
+        'item_name' => 'Fish',
+        'quantity' => 5,
+    ])->assertForbidden();
+
     $this->actingAs($employee)
         ->get(route('staff.index'))
         ->assertForbidden();
+});
+
+test('owners can add and adjust custom inventory items', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+
+    $this->actingAs($owner)
+        ->post(route('inventory.store'), [
+            'item_name' => 'Fish',
+            'quantity' => 8.5,
+        ])
+        ->assertSessionHas('status', 'Inventory item added.');
+
+    $fish = Inventory::where('item_name', 'Fish')->firstOrFail();
+
+    $this->assertDatabaseHas('inventory', [
+        'item_name' => 'Fish',
+        'quantity' => 8.5,
+    ]);
+
+    $this->get(route('inventory.index'))
+        ->assertOk()
+        ->assertSee('Other Inventory')
+        ->assertSee('Fish');
+
+    $this->patch(route('inventory.adjust', $fish), [
+        'action' => 'add',
+        'quantity' => 1.25,
+    ])->assertRedirect(route('inventory.index').'#inventory-item-'.$fish->id);
+
+    expect((float) $fish->fresh()->quantity)->toBe(9.75);
 });
 
 test('owners can manage inventory and open staff management', function () {

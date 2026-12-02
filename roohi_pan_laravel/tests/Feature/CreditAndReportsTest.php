@@ -25,12 +25,32 @@ test('credit can be settled and completed orders appear in reports', function ()
         'quantity' => 2,
         'price' => 400,
     ]);
+    $cancelledOrder = Order::create([
+        'user_id' => $user->id,
+        'order_type' => 'Delivery',
+        'customer_name' => 'Cancelled customer',
+        'total_amount' => 3600,
+        'payment_status' => 'paid',
+        'status' => 'cancelled',
+    ]);
+    $cancelledOrder->items()->create([
+        'item_id' => $item->id,
+        'quantity' => 9,
+        'price' => 400,
+    ]);
 
-    $this->actingAs($user)
-        ->get(route('reports.index', ['filter' => 'today']))
+    $report = $this->actingAs($user)
+        ->get(route('reports.index', ['filter' => 'today']));
+    $report
         ->assertOk()
         ->assertSee('KSh 800')
         ->assertSee('Vanilla Faluda');
+    $report->assertViewHas('orderCounts', [
+        'completed' => 1,
+        'cancelled' => 1,
+    ]);
+    $report->assertViewHas('mostUsed', fn ($items) => $items->count() === 1
+        && (int) $items->first()->total_qty === 2);
 
     $this->get(route('credit.index'))
         ->assertOk()

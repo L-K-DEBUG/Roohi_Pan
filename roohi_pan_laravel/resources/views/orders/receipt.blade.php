@@ -44,7 +44,7 @@
                     <button class="button button-danger" type="submit">Cancel Order</button>
                 </form>
             @endif
-            <a href="{{ route('pos.index') }}">Back to POS</a>
+            <a href="{{ route('pos.index') }}">Order Complete</a>
         </div>
     </article>
 </div>

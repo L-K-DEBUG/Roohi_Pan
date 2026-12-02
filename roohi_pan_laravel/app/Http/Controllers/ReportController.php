@@ -24,9 +24,10 @@ class ReportController extends Controller
             default => [$now->startOfDay(), $now->endOfDay()],
         };
 
-        $orders = Order::query()
-            ->where('status', 'completed')
+        $periodOrders = Order::query()
             ->whereBetween('created_at', [$start, $end]);
+
+        $orders = (clone $periodOrders)->where('status', 'completed');
 
         $stats = (clone $orders)
             ->selectRaw('COUNT(*) as orders')
@@ -35,6 +36,19 @@ class ReportController extends Controller
             ->selectRaw("SUM(CASE WHEN order_type = 'Dine-in' THEN 1 ELSE 0 END) as dine_in")
             ->selectRaw("SUM(CASE WHEN order_type = 'Delivery' THEN 1 ELSE 0 END) as delivery")
             ->first();
+
+        $orderCounts = (clone $periodOrders)
+            ->selectRaw("COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed")
+            ->selectRaw("COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as cancelled")
+            ->first();
+        $orderCounts = [
+            'completed' => (int) $orderCounts->completed,
+            'cancelled' => (int) $orderCounts->cancelled,
+        ];
+        $outcomeScale = max($orderCounts['completed'], $orderCounts['cancelled'], 1);
+        $cancellationRate = ($orderCounts['completed'] + $orderCounts['cancelled']) > 0
+            ? $orderCounts['cancelled'] / ($orderCounts['completed'] + $orderCounts['cancelled']) * 100
+            : 0;
 
         $mostUsed = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -51,6 +65,14 @@ class ReportController extends Controller
             ->latest()
             ->get();
 
-        return view('reports.index', compact('filter', 'stats', 'mostUsed', 'history'));
+        return view('reports.index', compact(
+            'filter',
+            'stats',
+            'orderCounts',
+            'outcomeScale',
+            'cancellationRate',
+            'mostUsed',
+            'history',
+        ));
     }
 }

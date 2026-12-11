@@ -40,6 +40,11 @@ seeders, and builds the frontend assets. Open the URL printed by
 owner; later registrations are employees. Owners can manage inventory and
 staff.
 
+To provision an additional owner account, run `php artisan app:create-owner`
+and enter its username and password at the prompts. The password is not stored
+in source code or printed. Owner accounts have full management permissions and
+are visible in Staff Management.
+
 Migrations update the existing database schema; do not use `migrate:fresh` if
 you need to keep existing data.
 

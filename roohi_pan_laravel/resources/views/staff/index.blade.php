@@ -6,7 +6,7 @@
 <header class="page-header">
     <div><p class="eyebrow">Owner tools</p><h1>Staff Management</h1></div>
 </header>
-<p class="page-intro">New team members can register from the sign-in page. Promote team members or remove accounts without order history.</p>
+<p class="page-intro">New team members can register from the sign-in page. Removing an account preserves its order history.</p>
 <section class="panel table-panel">
     <div class="table-scroll">
         <table>
@@ -28,7 +28,7 @@
                                     <button class="button button-small button-primary" type="submit">Promote to Owner</button>
                                 </form>
                             @endif
-                            <form class="inline-action" method="POST" action="{{ route('staff.destroy', $member) }}" onsubmit="return confirm('Remove this account? Accounts with order history cannot be removed.')">
+                            <form class="inline-action" method="POST" action="{{ route('staff.destroy', $member) }}" onsubmit="return confirm('Remove this account? Its order history will be preserved.')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="button button-small button-danger" type="submit">Remove</button>

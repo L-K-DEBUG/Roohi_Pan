@@ -30,3 +30,18 @@ test('public registration cannot grant owner privileges after the first account'
 
     $this->assertDatabaseHas('users', ['username' => 'new-employee', 'role' => 'employee']);
 });
+
+test('owner account can be provisioned from the console without exposing its password', function () {
+    $this->artisan('app:create-owner')
+        ->expectsQuestion('Owner username', 'admin')
+        ->expectsQuestion('Email address (optional)', '')
+        ->expectsQuestion('Password', 'a-long-test-password')
+        ->expectsQuestion('Confirm password', 'a-long-test-password')
+        ->expectsOutput("Owner account 'admin' created.")
+        ->assertExitCode(0);
+
+    $owner = \App\Models\User::query()->where('username', 'admin')->firstOrFail();
+
+    expect($owner->role)->toBe('owner')
+        ->and(\Illuminate\Support\Facades\Hash::check('a-long-test-password', $owner->password))->toBeTrue();
+});

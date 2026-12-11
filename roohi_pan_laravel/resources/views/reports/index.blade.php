@@ -75,7 +75,7 @@
                 <td><a href="{{ route('orders.receipt', $order) }}">#{{ $order->id }}</a></td>
                 <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
                 <td>{{ $order->customer_name ?: 'Walk-in Customer' }}</td>
-                <td>{{ $order->user->username ?: $order->user->name }}</td>
+                <td>{{ $order->user ? ($order->user->username ?: $order->user->name) : 'Removed user' }}</td>
                 <td>{{ $order->order_type }}</td>
                 <td>{{ $order->payment_status === 'unpaid' ? 'Unpaid' : ($order->payment_method === 'mpesa' ? 'M-Pesa' : ($order->payment_method === 'cash' ? 'Cash' : 'Not recorded')) }}</td>
                 <td>{{ $order->items->map(fn ($line) => $line->item->name . ' (' . $line->quantity . ')')->implode(', ') }}</td>

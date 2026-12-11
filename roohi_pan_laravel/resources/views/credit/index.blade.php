@@ -17,7 +17,7 @@
                     <td><a href="{{ route('orders.receipt', $order) }}">#{{ $order->id }}</a></td>
                     <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
                     <td>{{ $order->customer_name ?: 'Walk-in Customer' }}</td>
-                    <td>{{ $order->user->username ?: $order->user->name }}</td>
+                    <td>{{ $order->user ? ($order->user->username ?: $order->user->name) : 'Removed user' }}</td>
                     <td><strong>KSh {{ number_format($order->total_amount) }}</strong></td>
                     <td class="no-print">
                         <form class="settle-form" method="POST" action="{{ route('credit.settle', $order) }}" onsubmit="return confirm('Confirm payment received?')">

@@ -13,7 +13,7 @@
             <p>{{ $order->created_at->format('d/m/Y H:i') }}</p>
             @if ($order->table_no)<p>Table: {{ $order->table_no }}</p>@endif
             @if ($order->customer_name)<p>Customer: {{ $order->customer_name }}</p>@endif
-            <p>Served by: {{ $order->user->username ?: $order->user->name }}</p>
+            <p>Served by: {{ $order->user ? ($order->user->username ?: $order->user->name) : 'Removed user' }}</p>
             <p class="{{ $order->payment_status === 'paid' ? 'paid-label' : 'unpaid-label' }}">
                 {{ $order->payment_status === 'paid' ? 'PAID' : 'UNPAID - CREDIT' }}
             </p>

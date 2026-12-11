@@ -33,17 +33,13 @@ class StaffController extends Controller
         $this->ensureOwner();
         abort_if($user->is(auth()->user()), 403, 'You cannot remove your own account.');
 
-        if ($user->orders()->exists()) {
-            return back()->withErrors(['staff' => 'This account has order history and cannot be removed.']);
-        }
-
         if ($user->isOwner() && User::query()->where('role', 'owner')->count() <= 1) {
             return back()->withErrors(['staff' => 'At least one owner account must remain.']);
         }
 
         DB::transaction(fn () => $user->delete());
 
-        return redirect()->route('staff.index')->with('status', 'Staff member removed.');
+        return redirect()->route('staff.index')->with('status', 'Staff member removed. Their order history has been preserved.');
     }
 
     private function ensureOwner(): void

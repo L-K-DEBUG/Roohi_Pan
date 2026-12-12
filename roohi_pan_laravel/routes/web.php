@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CreditController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\PriceController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -28,6 +29,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
     Route::patch('/inventory/{inventory}', [InventoryController::class, 'adjust'])->name('inventory.adjust');
+    Route::delete('/inventory/{inventory}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
+
+    Route::get('/prices', [PriceController::class, 'index'])->name('prices.index');
+    Route::patch('/prices/{item}', [PriceController::class, 'update'])->name('prices.update');
 
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::patch('/staff/{user}/promote', [StaffController::class, 'promote'])->name('staff.promote');

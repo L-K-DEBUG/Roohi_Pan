@@ -18,6 +18,10 @@ class PosController extends Controller
     {
         $items = Item::query()
             ->where('stock', '>', 0)
+            ->where(function ($query): void {
+                $query->whereDoesntHave('inventoryRecord')
+                    ->orWhereHas('inventoryRecord', fn ($query) => $query->where('active', true));
+            })
             ->orderBy('category')
             ->orderBy('name')
             ->get()
@@ -139,6 +143,15 @@ class PosController extends Controller
 
             $lockedOrder->load('items.item');
             foreach ($lockedOrder->items as $line) {
+                $removedInventoryItem = Inventory::query()
+                    ->where('menu_item_id', $line->item_id)
+                    ->where('active', false)
+                    ->exists();
+
+                if ($removedInventoryItem) {
+                    continue;
+                }
+
                 Item::query()->whereKey($line->item_id)->increment('stock', $line->quantity);
                 $this->updateInventory($line->item, $line->quantity, true);
             }

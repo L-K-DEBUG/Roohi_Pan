@@ -69,6 +69,15 @@ final class InventoryRules
 
     public static function deductionsFor(Item $item): array
     {
+        $inventoryItem = Inventory::query()
+            ->where('menu_item_id', $item->id)
+            ->where('active', true)
+            ->first();
+
+        if ($inventoryItem) {
+            return [['item_name' => $inventoryItem->item_name, 'quantity' => 1]];
+        }
+
         if (isset(self::ITEM_DEDUCTIONS[$item->name])) {
             [$inventoryName, $quantity] = self::ITEM_DEDUCTIONS[$item->name];
 

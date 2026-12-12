@@ -11,12 +11,15 @@ class Inventory extends Model
     protected $fillable = [
         'item_name',
         'quantity',
+        'active',
+        'menu_item_id',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'decimal:2',
+            'active' => 'boolean',
         ];
     }
 }

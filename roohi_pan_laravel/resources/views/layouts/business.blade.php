@@ -17,6 +17,7 @@
             @if (auth()->user()->isOwner())
                 <a @class(['active' => request()->routeIs('staff.*')]) href="{{ route('staff.index') }}">Staff</a>
                 <a @class(['active' => request()->routeIs('inventory.*')]) href="{{ route('inventory.index') }}">Inventory</a>
+                <a @class(['active' => request()->routeIs('prices.*')]) href="{{ route('prices.index') }}">Prices</a>
             @endif
         </nav>
         <div class="sidebar-footer">

@@ -8,7 +8,7 @@
     <button class="button button-primary no-print" type="button" onclick="window.print()">Print Inventory</button>
 </header>
 
-<p class="page-intro">Track ingredients, drinks, and other stock. Sales automatically deduct inventory used by configured menu recipes.</p>
+<p class="page-intro">Track ingredients, drinks, and other stock. Choose which new items to sell on the order screen. Items with 1 or less in stock will be flagged for restocking.</p>
 
 <section class="panel no-print">
     <h2>Add Inventory Item</h2>
@@ -20,7 +20,15 @@
         </label>
         <label>
             Starting quantity
-            <input type="number" name="quantity" min="0" max="99999999.99" step="0.01" value="{{ old('quantity', '0') }}" required>
+            <input type="number" name="quantity" min="0" max="99999999.99" step="any" value="{{ old('quantity', '0') }}" required>
+        </label>
+        <label class="inventory-sale-option">
+            <input type="checkbox" name="is_for_sale" value="1" @checked(old('is_for_sale'))>
+            Show on the order screen
+        </label>
+        <label>
+            Sale price (KSh; required if listed)
+            <input type="number" name="price" min="0.01" max="99999999.99" step="0.01" value="{{ old('price') }}">
         </label>
         <button class="button button-primary" type="submit">Add Item</button>
     </form>
@@ -64,6 +72,11 @@
                     @endif
                     <button class="button button-small button-soft" name="action" value="subtract" type="submit">−</button>
                     <button class="button button-small button-soft" name="action" value="add" type="submit">+</button>
+                </form>
+                <form method="POST" action="{{ route('inventory.destroy', $item) }}" class="no-print" onsubmit="return confirm('Remove this item from inventory and the order screen? Past orders will be kept.')">
+                    @csrf
+                    @method('DELETE')
+                    <button class="button button-small button-danger" type="submit">Remove Item</button>
                 </form>
             </article>
         @endforeach

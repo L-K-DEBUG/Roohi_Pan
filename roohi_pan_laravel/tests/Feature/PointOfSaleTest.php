@@ -223,6 +223,7 @@ test('legacy chicken portion balances are combined into chicken inventory', func
 
 test('only owners can use staff and inventory management', function () {
     $employee = User::factory()->create(['role' => 'employee']);
+    $inventory = Inventory::create(['item_name' => 'Fish', 'quantity' => 5]);
 
     $this->actingAs($employee)
         ->get(route('inventory.index'))
@@ -232,6 +233,8 @@ test('only owners can use staff and inventory management', function () {
         'item_name' => 'Fish',
         'quantity' => 5,
     ])->assertForbidden();
+
+    $this->delete(route('inventory.destroy', $inventory))->assertForbidden();
 
     $this->actingAs($employee)
         ->get(route('staff.index'))
@@ -266,6 +269,80 @@ test('owners can add and adjust custom inventory items', function () {
     ])->assertRedirect(route('inventory.index').'#inventory-item-'.$fish->id);
 
     expect((float) $fish->fresh()->quantity)->toBe(9.75);
+});
+
+test('owners can add priced inventory items for sale and remove them without losing order history', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+
+    $this->actingAs($owner)
+        ->post(route('inventory.store'), [
+            'item_name' => 'Fish',
+            'quantity' => 2,
+            'is_for_sale' => 1,
+            'price' => '125.50',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $fish = Inventory::where('item_name', 'Fish')->firstOrFail();
+    $menuItem = Item::where('name', 'Fish')->firstOrFail();
+
+    expect($fish->menu_item_id)->toBe($menuItem->id)
+        ->and($menuItem->price)->toBe('125.50')
+        ->and($menuItem->stock)->toBe(2);
+
+    $this->get(route('pos.index'))
+        ->assertOk()
+        ->assertSee('Fish')
+        ->assertSee('KSh 126');
+
+    $this->post(route('orders.store'), [
+        'order_type' => 'Dine-in',
+        'customer_name' => 'Customer',
+        'payment_status' => 'paid',
+        'payment_method' => 'cash',
+        'cart' => [['id' => $menuItem->id, 'quantity' => 1]],
+    ])->assertSessionHasNoErrors();
+
+    $order = Order::query()->firstOrFail();
+    expect((float) $fish->fresh()->quantity)->toBe(1.0)
+        ->and($menuItem->fresh()->stock)->toBe(1);
+
+    $this->get(route('pos.index'))
+        ->assertSee('Stock running low')
+        ->assertSee('1 remaining');
+
+    $this->delete(route('inventory.destroy', $fish))
+        ->assertRedirect(route('inventory.index'))
+        ->assertSessionHas('status', 'Inventory item removed.');
+
+    $this->get(route('pos.index'))->assertDontSee('Fish');
+    $this->assertDatabaseHas('inventory', [
+        'id' => $fish->id,
+        'active' => false,
+        'quantity' => 0,
+    ]);
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $order->id,
+        'item_id' => $menuItem->id,
+    ]);
+
+    $this->post(route('orders.cancel', $order))->assertRedirect(route('pos.index'));
+    expect($menuItem->fresh()->stock)->toBe(0);
+});
+
+test('owners must provide a price when listing new inventory items for sale', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+
+    $this->actingAs($owner)
+        ->post(route('inventory.store'), [
+            'item_name' => 'Fish',
+            'quantity' => 5,
+            'is_for_sale' => 1,
+        ])
+        ->assertSessionHasErrors('price');
+
+    $this->assertDatabaseMissing('inventory', ['item_name' => 'Fish']);
+    $this->assertDatabaseMissing('items', ['name' => 'Fish']);
 });
 
 test('owners can manage inventory and open staff management', function () {

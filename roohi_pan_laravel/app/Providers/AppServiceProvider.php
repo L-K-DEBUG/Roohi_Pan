@@ -36,16 +36,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with(
                 'lowStockItems',
                 Inventory::query()
-                    ->where(function ($query) use ($thresholds): void {
-                        foreach ($thresholds as $itemName => $threshold) {
-                            $query->orWhere(function ($query) use ($itemName, $threshold): void {
-                                $query->where('item_name', $itemName)
-                                    ->where('quantity', '<=', $threshold);
-                            });
-                        }
-                    })
+                    ->where('active', true)
                     ->orderBy('item_name')
-                    ->get(),
+                    ->get()
+                    ->filter(fn (Inventory $item): bool => $item->quantity <= ($thresholds[$item->item_name] ?? 1)),
             );
         });
     }

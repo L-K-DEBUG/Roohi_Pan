@@ -22,6 +22,7 @@ test('employees can place, print, and cancel an order', function () {
 
     $response = $this->post(route('orders.store'), [
         'order_type' => 'Dine-in',
+        'order_taker' => 'Amina',
         'customer_name' => 'Walk-up',
         'payment_status' => 'unpaid',
         'cart' => [
@@ -33,13 +34,20 @@ test('employees can place, print, and cancel an order', function () {
     $order = Order::query()->firstOrFail();
     $response->assertRedirect(route('orders.receipt', $order));
     $this->assertSame('60.00', $order->total_amount);
+    $this->assertSame('Amina', $order->order_taker);
+    $this->assertSame($user->id, $order->user_id);
     $this->assertSame(3, $item->fresh()->stock);
     $this->assertSame('8.00', $inventory->fresh()->quantity);
     $this->get(route('orders.receipt', $order))
         ->assertOk()
         ->assertSee('UNPAID - CREDIT')
+        ->assertSee('Order taken by: Amina')
         ->assertSee('Order Complete')
         ->assertDontSee('Back to POS');
+
+    $this->get(route('reports.index'))
+        ->assertOk()
+        ->assertSee('Amina');
 
     $this->post(route('orders.cancel', $order))->assertRedirect(route('pos.index'));
     $this->assertSame('cancelled', $order->fresh()->status);
@@ -59,6 +67,7 @@ test('an order cannot exceed available menu stock', function () {
     $this->actingAs($user)
         ->post(route('orders.store'), [
             'order_type' => 'Dine-in',
+            'order_taker' => 'Amina',
             'customer_name' => 'Walk-up',
             'payment_status' => 'paid',
             'payment_method' => 'cash',
@@ -82,6 +91,7 @@ test('paid orders require a cash or M-Pesa payment method', function () {
     $this->actingAs($user)
         ->post(route('orders.store'), [
             'order_type' => 'Dine-in',
+            'order_taker' => 'Amina',
             'customer_name' => 'Customer',
             'payment_status' => 'paid',
             'cart' => [['id' => $item->id, 'quantity' => 1]],
@@ -90,6 +100,29 @@ test('paid orders require a cash or M-Pesa payment method', function () {
 
     $this->assertDatabaseCount('orders', 0);
     $this->assertSame(10, $item->fresh()->stock);
+});
+
+test('orders require the name of the person who took the order', function () {
+    $user = User::factory()->create(['role' => 'employee']);
+    $item = Item::create([
+        'name' => 'Chapati',
+        'category' => 'SNACKS',
+        'price' => 30,
+        'stock' => 5,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('orders.store'), [
+            'order_type' => 'Dine-in',
+            'customer_name' => 'Customer',
+            'payment_status' => 'paid',
+            'payment_method' => 'cash',
+            'cart' => [['id' => $item->id, 'quantity' => 1]],
+        ])
+        ->assertSessionHasErrors('order_taker');
+
+    $this->assertDatabaseCount('orders', 0);
+    $this->assertSame(5, $item->fresh()->stock);
 });
 
 test('owners and employees see item-specific low-stock warnings', function () {
@@ -161,6 +194,7 @@ test('placing an order shows a low-stock warning for the remaining inventory', f
 
     $response = $this->actingAs($user)->post(route('orders.store'), [
         'order_type' => 'Dine-in',
+        'order_taker' => 'Amina',
         'customer_name' => 'Customer',
         'payment_status' => 'paid',
         'payment_method' => 'mpesa',
@@ -195,6 +229,7 @@ test('orders are rejected when recipe inventory is zero or insufficient', functi
         $this->actingAs($user)
             ->post(route('orders.store'), [
                 'order_type' => 'Dine-in',
+                'order_taker' => 'Amina',
                 'customer_name' => 'Customer',
                 'payment_status' => 'paid',
                 'payment_method' => 'cash',
@@ -297,6 +332,7 @@ test('owners can add priced inventory items for sale and remove them without los
 
     $this->post(route('orders.store'), [
         'order_type' => 'Dine-in',
+        'order_taker' => 'Amina',
         'customer_name' => 'Customer',
         'payment_status' => 'paid',
         'payment_method' => 'cash',
@@ -423,6 +459,7 @@ test('menu orders deduct the configured recipe quantities from measured inventor
 
     $this->actingAs($user)->post(route('orders.store'), [
         'order_type' => 'Dine-in',
+        'order_taker' => 'Amina',
         'customer_name' => 'Customer',
         'payment_status' => 'paid',
         'payment_method' => 'cash',

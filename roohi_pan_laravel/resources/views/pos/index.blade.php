@@ -40,6 +40,8 @@
             </select>
             <label for="table_no">Table number <span class="muted">(optional)</span></label>
             <input id="table_no" name="table_no" maxlength="20">
+            <label for="order_taker">Order taken by</label>
+            <input id="order_taker" name="order_taker" maxlength="100" required value="{{ old('order_taker') }}">
             <label for="customer_name">Customer name</label>
             <input id="customer_name" name="customer_name" maxlength="100" required value="{{ old('customer_name') }}">
             <label for="payment_status">Payment status</label>

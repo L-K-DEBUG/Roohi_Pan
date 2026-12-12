@@ -13,6 +13,7 @@ class Order extends Model
         'order_type',
         'table_no',
         'customer_name',
+        'order_taker',
         'total_amount',
         'payment_status',
         'payment_method',
